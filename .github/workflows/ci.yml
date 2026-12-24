@@ -2,36 +2,40 @@ name: CI
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+      - name: Start the API and MongoDB
+        run: docker compose -f docker-compose.dev.yml up -d --build
+      - name: Run the tests inside the API container
+        run: docker compose -f docker-compose.dev.yml exec -T notes npm test
+      - name: Show the logs after a failure
+        if: failure()
+        run: docker compose -f docker-compose.dev.yml logs
 
-      - name: Build test image
-        run: docker build -t node-docker --target test .
-
-      - name: Run Tests
-        run: docker run node-docker:latest npm test
-        
-      - name: Login to Docker Hub
-        uses: docker/login-action@v2
+  publish:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        if: ${{ job.status == 'success' }}
-        uses: docker/setup-buildx-action@v2
-
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v4
+      - uses: docker/build-push-action@v6
         with:
           context: .
-          dockerfile: Dockerfile
+          target: prod
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/docker-node:latest
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/docker-node:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/docker-node:${{ github.sha }}
