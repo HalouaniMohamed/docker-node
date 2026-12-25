@@ -1,0 +1,25 @@
+# Runs the prod image with a database that disappears with the containers.
+# The pipeline uses this file to test the image before it publishes it.
+name: notes-prod
+
+services:
+  notes:
+    image: ${IMAGE:-docker-node:local}
+    build:
+      context: .
+      target: prod
+    ports:
+      - "8000:8000"
+    environment:
+      SERVER_PORT: 8000
+      CONNECTIONSTRING: mongodb://mongo:27017/notes
+    # The app writes no files and needs no special rights, so remove both.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      - mongo
+
+  mongo:
+    image: mongo:7.0
+    tmpfs: /data/db

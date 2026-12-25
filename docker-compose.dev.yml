@@ -1,3 +1,5 @@
+name: notes-dev
+
 services:
   notes:
     build:
@@ -5,12 +7,13 @@ services:
       target: dev
     ports:
       - "8000:8000"
-      - "9229:9229"
+      # Only this computer can reach the debugger: it can run any code.
+      - "127.0.0.1:9229:9229"
     environment:
       SERVER_PORT: 8000
       CONNECTIONSTRING: mongodb://mongo:27017/notes
     volumes:
-      - ./server.js:/code/server.js
+      - ./src:/code/src:ro
     depends_on:
       - mongo
 
