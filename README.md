@@ -64,3 +64,7 @@ docker compose -f docker-compose.prod.yml down
 - MongoDB has no password. The Compose files do not open its port outside Docker.
 - If MongoDB freezes without closing its connections, a request can wait about 10 seconds before it gets its 503.
 - The project stops at Docker Hub. It does not deploy the image to a server.
+
+## Credits
+
+Reworked in December 2026 with the help of Claude. The commits show it.
